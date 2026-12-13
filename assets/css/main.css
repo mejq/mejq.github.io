@@ -203,12 +203,21 @@ h4 {
 
 /* Table of contents (kramdown `{:toc}`) */
 
-#toc + ul,
-.toc {
+#markdown-toc {
   margin: 1.5rem 0 2rem;
   padding: 0.75rem 0 0.75rem 1.25rem;
   border-left: 2px solid var(--rule);
   font-size: 0.95rem;
+  list-style: none;
+}
+
+#markdown-toc ul {
+  padding-left: 1.1rem;
+  list-style: none;
+}
+
+#markdown-toc li {
+  margin-bottom: 0.15rem;
 }
 
 /* Body content */
@@ -407,4 +416,39 @@ div.highlight {
   .highlight .cp {
     color: #9298a0;
   }
+}
+
+/* Series navigation and draft marker */
+
+.series-nav {
+  margin: 1.5rem 0 2rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-size: 0.95rem;
+}
+
+.series-nav p {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.series-nav ol {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.series-nav li {
+  margin-bottom: 0.2rem;
+}
+
+.series-nav [aria-current] {
+  color: var(--muted);
+}
+
+.draft-note {
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--accent);
+  background: var(--code-bg);
+  font-size: 0.9rem;
 }

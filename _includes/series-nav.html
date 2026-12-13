@@ -1,0 +1,19 @@
+{% assign parts = site.posts | where: 'series', page.series | sort: 'part' %}
+{% assign total = site.data.series[page.series].total | default: parts.size %}
+<nav class="series-nav" aria-label="Series navigation">
+  <p>
+    Part {{ page.part }} of {{ total }} of the
+    <strong>{{ site.data.series[page.series].title }}</strong> series.
+  </p>
+  <ol>
+    {% for part in parts %}
+      <li value="{{ part.part }}">
+        {% if part.url == page.url %}
+          <span aria-current="true">{{ part.title }}</span>
+        {% else %}
+          <a href="{{ part.url | relative_url }}">{{ part.title }}</a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</nav>

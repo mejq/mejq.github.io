@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img"
+     aria-label="Four stages of the EuroSky chain, each feeding the next.">
+  <style>
+    .box { fill: none; stroke: #26292e; stroke-width: 1.2; }
+    .t   { fill: #26292e; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 15px; }
+    .s   { fill: #6b7076; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; }
+    .arr { stroke: #6b7076; stroke-width: 1.2; fill: none; }
+    .ah  { fill: #6b7076; }
+    @media (prefers-color-scheme: dark) {
+      .box { stroke: #d6d8dc; }
+      .t   { fill: #d6d8dc; }
+      .s, .arr { stroke: #9298a0; }
+      .s   { fill: #9298a0; stroke: none; }
+      .ah  { fill: #9298a0; }
+    }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path class="ah" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <rect class="box" x="90" y="10" width="380" height="58" rx="4"/>
+  <text class="t" x="110" y="36">1. DLL hijacking module</text>
+  <text class="s" x="110" y="55">foothold in a SYSTEM service → bob is local administrator</text>
+
+  <path class="arr" d="M280 68 V108" marker-end="url(#a)"/>
+  <text class="s" x="292" y="93">local admin</text>
+
+  <rect class="box" x="90" y="112" width="380" height="58" rx="4"/>
+  <text class="t" x="110" y="138">2. C2 server and agent</text>
+  <text class="s" x="110" y="157">outbound HTTPS beacon, Fernet inside TLS, tasking</text>
+
+  <path class="arr" d="M280 170 V210" marker-end="url(#a)"/>
+  <text class="s" x="292" y="195">driver load</text>
+
+  <rect class="box" x="90" y="214" width="380" height="58" rx="4"/>
+  <text class="t" x="110" y="240">3. BYOVD rootkit</text>
+  <text class="s" x="110" y="259">kernel token swap → NT AUTHORITY\SYSTEM</text>
+
+  <path class="arr" d="M280 272 V312" marker-end="url(#a)"/>
+  <text class="s" x="292" y="297">SYSTEM</text>
+
+  <rect class="box" x="90" y="316" width="380" height="58" rx="4"/>
+  <text class="t" x="110" y="342">4. Ransomware prototype</text>
+  <text class="s" x="110" y="361">AES-256-CBC, key wrapped with RSA-4096</text>
+</svg>
