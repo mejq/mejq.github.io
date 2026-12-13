@@ -8,3 +8,13 @@ layout: home
   internals, red team tooling and, increasingly, on the detection side of the
   same problems. This is where I write up what I build and what breaks.
 </p>
+
+{% assign eurosky = site.posts | where: 'series', 'eurosky' | where_exp: 'p', 'p.draft != true' | sort: 'part' %}
+{% if eurosky.size > 0 %}
+  <p>
+    <strong>EuroSky</strong> is an eight-part series on a seven-month adversary
+    emulation project: phishing past MFA, a DLL hijack, a small C2, kernel token
+    theft, credential dumping and a ransomware prototype, and what I got wrong.
+    <a href="{{ eurosky.first.url | relative_url }}">Start at part 1</a>.
+  </p>
+{% endif %}
