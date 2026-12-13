@@ -17,13 +17,13 @@ Every process on Windows carries a pointer to an access token: the object that
 says who the process is and what it may do. Every security check in the system
 reads it. Change the pointer, and the process is somebody else.
 
-That is the whole technique. A process running as `bob` can be made to run as
+The technique is no more than that. A process running as `bob` can be made to run as
 `NT AUTHORITY\SYSTEM` by copying one 64-bit field out of the SYSTEM process's
 `_EPROCESS` structure into its own. No exploit of the token, no privilege
 escalation API, no injection. One write to kernel memory.
 
-Getting the ability to perform that write is the hard part, and it is where this
-post gets uncomfortable, because I had to turn off three protections to do it.
+Getting the ability to perform that write is the hard part, and it required
+turning off three protections, which makes the result smaller than it sounds.
 
 * toc
 {:toc}
@@ -31,8 +31,7 @@ post gets uncomfortable, because I had to turn off three protections to do it.
 ## Context
 
 Part 3 made `bob` a local administrator. Part 4 put the machine on a C2 channel.
-Administrator rights allow loading a driver, and that is exactly what this step
-needs. The result is a shell running as SYSTEM, which parts 6 and 7 depend on.
+Administrator rights allow loading a driver, which is what this step needs. The result is a shell running as SYSTEM, which parts 6 and 7 depend on.
 
 ## Background
 
@@ -122,8 +121,9 @@ duplicated, impersonated, swapped and released constantly during normal
 operation; a per-process field with that much legitimate churn cannot be
 checksummed. PatchGuard protects things that should be static: the system
 service dispatch table, code sections, the IDT, `PsLoadedModuleList` structure
-integrity. A mutable per-process pointer is not in that category. This is not a
-gap in PatchGuard. PatchGuard was never an anti-privilege-escalation mechanism.
+integrity. A mutable per-process pointer is not in that category. None of this is a gap in
+PatchGuard, which was never designed as an anti-privilege-escalation
+mechanism.
 
 ## What I did
 
@@ -162,8 +162,8 @@ third turns off Defender's real-time scanning, because `kdmapper.exe` is
 detected by name.
 
 So the honest version of this step is: **I disabled the three controls designed
-to prevent it, and then it worked.** That is a meaningful result only in the
-sense that it shows what those three controls are worth.
+to prevent it, and then it worked.** The result is meaningful only as a
+measure of what those three controls are worth.
 
 ### Loading and swapping
 
@@ -239,7 +239,7 @@ downloaded, and it is the half that would get caught first.
 of those protections need administrative rights to disable, and loading any
 driver needs administrative rights. Token theft is not a way *into* the kernel;
 it is what you do once you are already privileged enough to get there. The
-boundary that actually mattered was crossed back in part 3, by a file copy.
+boundary that actually mattered was crossed back in part 3, with a file copy.
 
 **Nothing was measured, again.** No EDR, no driver-load telemetry collection, no
 attempt to see what Event ID 6 or ETW-TI would have shown. The list of things

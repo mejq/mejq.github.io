@@ -24,7 +24,7 @@ with a second layer of encryption inside, and a beacon interval that changes
 with the time of day.
 
 It works. It also has a hole in it that I did not notice until I sat down to
-write the report, and that hole is the most useful thing in this post.
+write the report, and the hole is covered further down.
 
 * toc
 {:toc}
@@ -76,13 +76,13 @@ endpoints:
 | `GET /api/download/<file>` | Second-stage payload delivery |
 
 State lives in two JSON files, `agents.json` (last seen, IP, user-agent, last
-result) and `tasks.json` (a per-agent queue). No database. For a handful of
-agents that is the right amount of machinery, and it means the whole server is
+result) and `tasks.json` (a per-agent queue), with no database behind them. For
+a handful of agents this is enough machinery, and it keeps the whole server
 readable in one sitting.
 
 Task types are `shell`, `powershell`, `download` and `sleep`. PowerShell tasks
 are UTF-16LE encoded and passed via `-EncodedCommand` with a hidden window,
-which is standard and also, as it happens, one of the most heavily alerted
+which is both the standard approach and one of the most heavily alerted
 patterns in Windows logging.
 
 ### The agent
@@ -108,11 +108,11 @@ Fernet (AES-128-CBC with an HMAC-SHA256), keyed from a `FERNET_KEY` in a `.env`
 file that has to match on both ends. The agent sends `{"data": "<fernet blob>"}`
 and the server decrypts it.
 
-The reason is TLS interception. In a corporate network with an inspecting proxy,
-the TLS session terminates at the proxy, which sees plaintext. The second layer
-means that what the proxy sees is still ciphertext. It does not hide that
-communication is happening, and it does not hide where to, but the commands and
-their output stay confidential.
+The second layer exists because of TLS interception. In a corporate network
+with an inspecting proxy, the TLS session terminates at the proxy, which then
+sees plaintext; with Fernet underneath, the proxy sees ciphertext instead. It
+does not hide that communication is happening or where it goes, but the
+commands and their output stay confidential.
 
 The cost of this design is that the key is static, shared, and shipped inside
 the agent binary. Anyone who recovers the binary recovers the key, and with it
@@ -140,7 +140,8 @@ quieter overnight when a single host talking to the internet stands out.
 
 ## Self-critique
 
-This is the part worth your time.
+Reviewing my own code while writing the report turned up more than the
+engagement did.
 
 **The server does not authenticate anything.** The agent sends an
 `Authorization: Bearer <agent_id>` header and an `X-Session` UUID on every
@@ -152,14 +153,15 @@ second-stage payloads from `/api/download/`. The headers are decoration. I built
 an authentication mechanism, transmitted it faithfully, and then never wrote the
 five lines on the server that would make it mean something.
 
-In an engagement against a real target this is the finding that matters most.
-A red team C2 server is, by construction, a box that executes commands on the
-client's machines. Leaving it open to whoever finds it is not a style issue.
+Against a real target this would be the most serious finding in the project. A
+red team C2 server is, by construction, a box that executes commands on the
+client's machines, so leaving it open to whoever finds it is a safety problem
+rather than a style problem.
 
-**The certificate is self-signed, and the agent is told to accept it.** That is
-fine in a lab and wrong anywhere else: it means the agent will accept any
-certificate, so anyone able to intercept the connection can be the C2 server.
-A real deployment needs a proper certificate and pinning.
+**The certificate is self-signed, and the agent is told to accept it.**
+Acceptable in a lab and wrong anywhere else, because the agent will accept any
+certificate, so anyone able to intercept the connection can impersonate the C2
+server. A real deployment needs a proper certificate and pinning.
 
 **Debug `print()` calls were left in the beacon handler.** They go to the
 server's console, not the target, so this is tidiness rather than opsec. It is

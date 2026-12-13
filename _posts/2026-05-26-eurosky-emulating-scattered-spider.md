@@ -28,8 +28,8 @@ are and which of their behaviors I copied, what the lab was supposed to look
 like versus what it ended up being, and how the four tools fit together. The
 posts that follow take one link in the chain each.
 
-The most useful thing I can say up front is that the plan and the result differ
-quite a lot, and that the gap is the most interesting part of the project.
+The plan and the result differ quite a lot, and the gap between them is where
+most of what I learned sits.
 
 * toc
 {:toc}
@@ -111,7 +111,7 @@ virtual machines at the hypervisor.
 What I actually built was a VPN gateway and one standalone Windows
 workstation.
 
-Two reasons, and neither is interesting, which is the point:
+Two reasons, neither of them technically interesting:
 
 1. **Licensing.** A working AD domain needs several machines on Windows
    Professional or Server editions. Licensing that for a personal research lab
@@ -140,7 +140,7 @@ not.
 The report I wrote at the end of the project contains sentences like "domain
 dominance was finalized through Pass-the-Hash attacks", "all backups were
 purged" and "a ransomware payload was deployed across the servers". None of
-those happened. They describe the plan.
+those happened; they describe the plan rather than the result.
 
 What happened is this, on a single workstation:
 
@@ -158,7 +158,8 @@ fingerprint impersonation in the C2 agent, API hashing in the ransomware,
 jittered beacons inside working hours. I never measured any of it. There was no
 EDR agent on the target and no telemetry collection on the defensive side, so I
 have no evidence about what any product would have caught. Where this series
-says "designed to evade", that is a statement about intent, not a result.
+says "designed to evade", read it as a statement about intent rather than a
+measured result.
 
 ## How the four tools connect
 
@@ -203,8 +204,8 @@ encrypts files with AES-256-CBC under a single symmetric key per run, wrapped
 with an embedded RSA-4096 public key. That "single" is a weakness, and part 7
 is mostly about why.
 
-The chain is linear and each stage genuinely depends on the one before it. That
-is the part I am happy with.
+The chain is linear and each stage genuinely depends on the one before it,
+which is the part of the project I am happy with.
 
 ## The series
 

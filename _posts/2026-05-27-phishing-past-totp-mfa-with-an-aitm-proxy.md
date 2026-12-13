@@ -2,7 +2,7 @@
 layout: post
 title: "Phishing past TOTP MFA with an adversary-in-the-middle proxy"
 date: 2026-05-27
-description: A six-digit code does not know which site it is being typed into. That is the whole attack.
+description: A six-digit code carries no information about which site it is typed into.
 categories: [red-team]
 tags: [red-team, phishing, eurosky]
 series: eurosky
@@ -17,12 +17,12 @@ The target was an OpenVPN Access Server web login with time-based one-time
 password MFA, the kind you get from Google Authenticator. The goal was to get
 in as the user `bob` without ever knowing his authenticator seed.
 
-A six-digit TOTP code proves the person typing it holds a shared secret. It
-proves nothing about *which website* they are typing it into. If I sit between
-the user and the real login page and pass everything through in real time, the
-user authenticates successfully, the real server issues a session cookie, and
-that cookie lands in my hands as well as theirs. MFA is satisfied, and I have
-the session.
+A six-digit TOTP code proves that the person typing it holds a shared secret,
+but it carries no information about which website they are typing it into. So
+if I sit between the user and the real login page and pass everything through
+in real time, the user authenticates successfully, the real server issues a
+session cookie, and that cookie lands in my hands as well as theirs. MFA is
+satisfied and I have the session.
 
 * toc
 {:toc}
@@ -33,11 +33,10 @@ This is the first step of the EuroSky chain: get a foothold at the perimeter.
 In the plan, the captured VPN session would put me on the internal network and
 everything after this post would follow from it.
 
-It did not work out that way, and I want to say so before the details rather
-than after. The lab never had the Active Directory network the VPN was supposed
-to lead into, so the session I captured here was never actually used to reach
-the workstation in part 3. I bridged that gap by assumption. The capture below
-is real; the pivot is not.
+It did not work out that way. The lab never had the Active Directory network
+the VPN was supposed to lead into, so the session I captured here was never
+used to reach the workstation in part 3; I bridged that gap by assumption. The
+capture described below happened, the pivot after it did not.
 
 ## Background: why TOTP is phishable
 
@@ -92,10 +91,9 @@ the authenticator code was `id="answer"`, which I found by inspecting the page.
 code input element selected. Its id attribute is "answer" and its name
 attribute is also "answer".](/assets/img/eurosky/answer-field.png)
 
-That detail is the entire reason the phishlet needs a `custom` capture block
-rather than just username and password. The framework does not guess field
-names, and a one-character mistake here means the code is proxied through
-correctly but never logged.
+A `custom` capture block is needed because of that one field name. Evilginx2
+does not guess field names, and a one-character mistake means the code is
+proxied through correctly but never written to the log.
 
 The two pages I was proxying, for reference:
 
@@ -107,58 +105,37 @@ Confirm and Cancel buttons.](/assets/img/eurosky/mfa-prompt.png)
 
 ### The phishlet
 
-A phishlet is a YAML description of the site being proxied. The parts that
-matter:
+A phishlet is a YAML description of the site being proxied, and it has four
+sections worth understanding:
 
-```yaml
-proxy_hosts:
-  - {phish_sub: 'vpn', orig_sub: 'vpn', domain: 'eurosky-login.com', session: true}
+- `proxy_hosts` maps the lookalike hostname onto the real one, so every request
+  the victim makes is fetched from the genuine server and rewritten on the way
+  back.
+- `credentials` lists the POST parameters to pull out of the stream and log:
+  `username`, `password`, and a `custom` entry keyed on the `answer` field for
+  the TOTP code.
+- `auth_urls` marks the requests that mean authentication has just completed.
+- `auth_tokens` names the cookies to keep, in this case the one carrying the
+  authenticated VPN session.
 
-auth_tokens:
-  - 'openvpn_sess'
-  - 'session_id'
+Only the last of those is the attack. Everything above it is plumbing.
 
-credentials:
-  username: {key: 'username', search: '(.*)', type: 'post'}
-  password: {key: 'password', search: '(.*)', type: 'post'}
-  custom:   {key: 'answer',   search: '(.*)', type: 'post'}
-
-auth_urls:
-  - '/login'
-  - '/auth/login'
-```
-
-Reading it in the order the attack happens:
-
-- `proxy_hosts` maps my lookalike hostname to the real one. Everything the
-  victim requests gets fetched from the real host and rewritten on the way back.
-- `credentials` says which POST parameters to pull out of the stream and log.
-  `username` and `password` are the obvious two. `custom` with `key: 'answer'`
-  is the TOTP code — the field I had to look up.
-- `auth_urls` tells the proxy which requests mean "authentication just
-  happened", so it knows when to stop and harvest.
-- `auth_tokens` is the payload: the cookies to steal. `openvpn_sess` is the one
-  that carries the authenticated session.
-
-`auth_tokens` is the only line in that file that is really the attack. The rest
-is plumbing to get to it.
-
-The lookalike domain was eurosky-login.com (written here as plain text, not a
-link — I do not control it now and neither should you assume anyone safe does).
+I registered a lookalike domain for the engagement and have not renewed it. I
+am not reproducing the name here, since a domain that was mine during a lab
+exercise may belong to anyone now.
 
 ### Running it
 
-Bob received a message about an urgent VPN parameter update, followed the link,
-and logged in through the proxy. The whole exchange took about thirty seconds of
-his time, and from his side nothing was wrong: real portal, real MFA prompt,
-successful login.
+Bob received a message about an urgent VPN parameter update, followed the link
+and logged in through the proxy. From his side nothing looked wrong: the real
+portal, the real MFA prompt, a successful login, about thirty seconds.
 
 ## Output
 
 The console output, redacted:
 
 ```
-2026-02-09 13:42:13 [091] WARN: Cannot handshake client vpn.eurosky-login.com
+2026-02-09 13:42:13 [091] WARN: Cannot handshake client vpn.<lookalike>
                                 remote error: tls: unknown certificate
 [13:42:13] [+++] [0] Username: [{"username":"bob","password":"[REDACTED]"}]
 [13:42:13] [+++] [0] Password: [{"username":"bob","password":"[REDACTED]"}]
@@ -182,10 +159,10 @@ all.
 
 ## Findings
 
-**It worked, and the mechanism is unremarkable.** There is no exploit here. The
-proxy relays, the user authenticates, the cookie is copied. That is the whole
-technique, and it is why it generalizes to almost any site whose second factor
-is a code the user types.
+**It worked, and the mechanism is unremarkable.** No exploit is involved: the
+proxy relays, the user authenticates, the cookie gets copied. Because the
+technique depends on nothing specific to this portal, it generalizes to almost
+any site whose second factor is a code the user types.
 
 **The TLS certificate was wrong, repeatedly.** Those `Cannot handshake client
 ... tls: unknown certificate` warnings in the log are not noise. My proxy was
@@ -211,12 +188,12 @@ the user does.
 carry me into the rest of the chain, because the network it was supposed to open
 did not exist.
 
-So: the technique is real and the capture is real. The campaign is not.
+The technique and the capture are real; the campaign around them was not.
 
 ## Detection and defense
 
-The honest summary is that none of the usual MFA advice helps here, and one
-thing does.
+Most of the usual MFA advice does not help against this, and one measure
+does.
 
 **Use phishing-resistant authentication (FIDO2 / WebAuthn).** This is the fix,
 not a mitigation. A WebAuthn credential signs a challenge together with the
@@ -239,7 +216,7 @@ changes limits what a replayed session reaches.
 
 **Watch Certificate Transparency logs for lookalike domains.** Any certificate
 issued for a name resembling yours is published. Monitoring CT for typosquats
-and keyword variants (`eurosky-login`, `eurosky-vpn`, `login-eurosky`) gives
+and keyword variants of the company name gives
 warning before the campaign starts, often by days. It is one of the few
 detections that fires *before* a user is targeted.
 

@@ -42,9 +42,9 @@ mechanics of pass-the-hash are identical. The distance travelled is zero.
 **LSASS.** `lsass.exe` implements authentication. To support single sign-on it
 keeps material for logged-on sessions in its memory: NTLM hashes, Kerberos
 tickets, and depending on configuration and protocol, more. Anything with debug
-rights or SYSTEM can open the process and read it. That is not a bug; it is what
-the process is for. The defences against it are about making the process harder
-to open, not about removing the secrets.
+rights or SYSTEM can open the process and read it, which is a consequence of
+what the process does rather than a bug. The defences against it work by making
+the process harder to open, not by removing the secrets.
 
 **SAM, SYSTEM, SECURITY.** The local account database lives in the `SAM` hive.
 The hashes in it are encrypted, with a key derived from material in the `SYSTEM`
@@ -57,13 +57,13 @@ account hashes offline, on your own machine, at leisure.
 An NTLM hash is `MD4(UTF-16LE(password))`. Unsalted, no iteration — this is a
 1990s design and it has not changed, for compatibility reasons.
 
-The important property is not that it is weak to cracking. It is that in NTLM
-authentication, the hash *is* the credential. The protocol never sends the
-password; it proves knowledge of the hash through a challenge-response. So an
-attacker holding the hash can complete authentication without ever recovering
-the password. That is pass-the-hash, and it is a protocol property, not an
-exploit. There is no patch for it, which is why the mitigations are all about
-limiting which accounts can use NTLM where.
+The property that matters is not weakness to cracking but that in NTLM
+authentication the hash *is* the credential. The protocol never sends the
+password; it proves knowledge of the hash through a challenge-response, so an
+attacker holding the hash can authenticate without ever recovering the
+password. Pass-the-hash follows from how the protocol works rather than from a
+flaw in an implementation, which is why there is nothing to patch and why every
+mitigation is about limiting which accounts can use NTLM where.
 
 ## What I did
 
@@ -76,10 +76,10 @@ Rather than bringing a tool, I used one that ships with Windows.
 rundll32.exe C:\Windows\System32\comsvcs.dll, MiniDump <lsass-pid> C:\...\out.dmp full
 ```
 
-A signed Microsoft binary calling a signed Microsoft DLL to produce a memory
-dump. Nothing unsigned touches disk, which is the entire appeal, and the reason
+A signed Microsoft binary calls a signed Microsoft DLL to produce a memory
+dump, so nothing unsigned touches disk. That is the appeal, and also the reason
 this specific command line is one of the most heavily signatured things in
-Windows telemetry. It avoids static detection of a tool and walks directly into
+Windows telemetry: it avoids static detection of a tool and walks straight into
 behavioural detection of an action.
 
 ### Taking the hives
@@ -132,7 +132,8 @@ New-ItemProperty -Path HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\S
     -Name LocalAccountTokenFilterPolicy -Value 1 -PropertyType DWORD -Force
 ```
 
-This is worth explaining, because it is the most interesting detail in the step.
+The reason this is needed says more about the technique than the technique
+does.
 
 Since Windows Vista, remote logons by *local* accounts get filtered: the
 session receives a non-elevated token even when the account is in the local
@@ -163,8 +164,8 @@ network in the original plan should be read as untested.
 would have given me a useless non-elevated session. I had SYSTEM, so I turned it
 off. In an engagement where the credential was stolen from machine A and used
 against machine B, machine B's policy would not be mine to change, and the
-attack would have failed against a default configuration. That is a significant
-asterisk on "lateral movement validated".
+attack would have failed against a default configuration. "Lateral movement
+validated" needs that asterisk.
 
 **Nothing here was stealthy, and I did not check.** `rundll32 comsvcs.dll
 MiniDump` against the LSASS PID is one of the most-alerted command lines in

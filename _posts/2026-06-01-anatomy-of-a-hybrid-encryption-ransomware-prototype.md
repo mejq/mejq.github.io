@@ -19,13 +19,12 @@ correct one: symmetric crypto is fast enough for bulk data, asymmetric crypto
 means the key needed to decrypt never exists on the victim's machine in a form
 they can use.
 
-The primitives are fine. The design around them is not, and that is what this
-post is actually about. There are at least three decisions in it that would let
-an incident responder recover the files, and I made all three.
+The primitives are fine; the design around them is not, and the design is what
+this post is about. At least three decisions in it would let an incident
+responder recover the files, and I made all three.
 
-This post describes mechanisms and shows short excerpts. It does not contain
-working code, the ransom note text, or anything you could assemble into a
-payload.
+This post describes mechanisms and shows short excerpts, with no working code,
+no ransom note text and nothing you could assemble into a payload.
 
 * toc
 {:toc}
@@ -33,15 +32,15 @@ payload.
 ## Context
 
 Everything before this was about reaching a position where this could run:
-foothold, administrator, SYSTEM, credentials, defences off. This is the impact
-stage, and in a real intrusion it is the only part the victim sees.
+foothold, administrator, SYSTEM, credentials, defences off. In a real intrusion
+the impact stage is the only part the victim ever sees.
 
 Before encryption, a collection step walked Desktop and Documents for `*.txt`,
 `*.pdf` and `*.doc*`, staged the matches in one directory, zipped them, and
 posted the archive out over the C2 channel from part 4. Then the staging
-directory was deleted. It is the usual double-extortion shape, and mechanically
-it is a file search and an HTTPS POST, so I will not spend more of the post on
-it.
+directory was deleted. Mechanically that is a file search and an HTTPS POST in
+the usual double-extortion shape, so the rest of the post stays on the
+encryption.
 
 ## Background: hybrid encryption
 
@@ -99,13 +98,13 @@ def resolve_api(dll, want_hash):
             return wrap(addr)
 ```
 
-The point is that a static analyst looking at the binary sees neither
-`DeleteFileW` nor any string containing it. The resolution happens at runtime,
-against a number.
+A static analyst looking at the binary therefore sees neither `DeleteFileW` nor
+any string containing it, because the resolution happens at runtime against a
+number.
 
 My report described this as "complete stripping of static Import Address Table
 indicators". That claim is too strong, and specifically it is too strong because
-of what the payload is written in. This is Python, packaged with PyInstaller.
+of what the payload is written in: Python, packaged with PyInstaller.
 The bundled CPython interpreter has its own perfectly ordinary import table, the
 `ctypes` and `cryptography` modules are present with their own imports, and the
 loader's behaviour is unmistakeable. What API hashing hides is the *payload
@@ -116,10 +115,10 @@ conspicuous than a small C one.
 My report also claimed MurmurHash3 patterns are "heavily signatured and flagged
 by EDR engines". I have no source for that and did not test it. The defensible
 version: MurmurHash3's constants, `0xcc9e2d51` and `0x1b873593`, are fixed,
-well known, and trivially matched by a YARA rule. That is a reason to prefer a
-custom mixing function if your goal is to avoid static matching, but "an
-analyst can write a one-line rule for it" and "every EDR already flags it" are
-different claims and only the first one is mine to make.
+well known, and trivially matched by a YARA rule. If the goal is to avoid
+static matching, that argues for a custom mixing function. But "an analyst can
+write a one-line rule for it" and "every EDR already flags it" are different
+claims, and only the first one is mine to make.
 
 ### Traversal through raw Win32
 
@@ -132,8 +131,8 @@ already ending in `.aes` so a second run does not double-encrypt.
 
 The ransom note is not in the binary as text. It is stored as two obfuscated
 arrays and reconstructed in memory with a rolling XOR before being written out.
-This defeats a `strings` pass and nothing else; the note is plaintext on disk
-the moment it is dropped. A ransom note was dropped on the desktop. Its contents
+This defeats a `strings` pass and nothing else, since the note is plaintext on
+disk the moment it is dropped. A ransom note was dropped on the desktop. Its contents
 are not reproduced here.
 
 ### Keeping the process alive
@@ -148,8 +147,8 @@ process with no visible window, which is itself an anomaly.
 The IV for each file comes from `CryptGenRandom`, reached through
 `CryptAcquireContextW` with `PROV_RSA_FULL` and `CRYPT_VERIFYCONTEXT`.
 
-My report called this "hardware-backed random number generation". It is not.
-`CryptGenRandom` is the operating system's cryptographically secure
+My report called this "hardware-backed random number generation", which it is
+not. `CryptGenRandom` is the operating system's cryptographically secure
 pseudo-random generator. Windows seeds its entropy pool from many sources,
 which on modern hardware include `RDRAND`, but the API makes no guarantee about
 hardware backing and nothing in this code requests or verifies one. The accurate
@@ -157,18 +156,17 @@ statement is: the IVs come from the OS CSPRNG, which is the right choice. The
 32-byte AES key comes from Python's `secrets.token_bytes(32)`, which is also the
 OS CSPRNG by a different route.
 
-Calling it hardware-backed added nothing and was wrong, which is the worst
-trade available.
+Calling it hardware-backed was both wrong and unnecessary.
 
 ## Design weaknesses
 
-These are the three that matter, in order.
+Three of them matter, in order of severity.
 
 ### One symmetric key for the entire run
 
 A single 32-byte `file_key` is generated at startup and used for every file the
-payload touches. It is encrypted into every file's header with RSA, so every
-header is the same 512 bytes.
+payload touches. RSA encrypts it into every file's header, so every header is
+the same 512 bytes.
 
 The consequence: that key exists in the process's memory, in cleartext, from
 the moment it is generated until the process exits, and the process is
@@ -192,7 +190,7 @@ drives, no network shares, no application data, no profiles other than the one
 running.
 
 For a research prototype this is a deliberate safety limit and I am glad it is
-there. As a measure of impact, it means "critical aviation operations were
+there. Measured as impact, though, "critical aviation operations were
 disrupted" describes three folders on one workstation.
 
 ### Everything is hardcoded
@@ -203,10 +201,10 @@ nothing for an NDR product to see at encryption time, but it also means every bu
 shares one key pair, every sample found anywhere identifies the operation, and
 there is no per-victim key management at all.
 
-And one correction on performance: my report described the encryption loop as
-operating over a "multi-threaded 128 KB buffer". The buffer size is right. The
-threading is not — nothing in the payload creates a thread for encryption. The
-loop is sequential. I have dropped the word.
+One correction on performance: my report described the encryption loop as
+operating over a "multi-threaded 128 KB buffer". The buffer size is correct,
+but nothing in the payload creates a thread for encryption, so the loop runs
+sequentially and I have dropped the word.
 
 Finally: the crypto is strong, but the claim that this makes decryption
 "mathematically impossible" is the kind of sentence that should not survive
@@ -218,8 +216,8 @@ design puts it there and leaves it.
 
 **Behavioural rules beat static ones here.** The sequence `FindFirstFileW` →
 open → read → write a high-entropy file → `DeleteFileW` the original, repeated
-across a directory tree in seconds, is what ransomware *is*. It cannot be
-obfuscated away, because it is the function of the program. Rate-based rules on
+across a directory tree in seconds, is the function of the program and so
+cannot be obfuscated away. Rate-based rules on
 file modification and deletion per process per minute catch it independently of
 what the binary looks like.
 
@@ -241,7 +239,7 @@ faster than a user will report them.
 weakness above, read from the other side: if the process is still running, the
 AES key is still in it. Acquiring a process memory image before killing it or
 rebooting is the difference between recovering every file and recovering none.
-That is general advice for ransomware response, and this sample is a clear case
+The advice is general to ransomware response, and this sample is a clear case
 for it.
 
 **Offline, versioned backups.** The payload has no shadow-copy deletion and no

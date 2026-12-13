@@ -13,11 +13,10 @@ part: 8
 > machines I built and own. EuroSky Aviation is a fictional company. Nothing
 > here touched a real organization.
 
-Seven months, four tools, one chain that runs end to end. A C2 server and agent,
-a privilege escalation module, a kernel driver, a ransomware prototype. They all
-work. The chain does what I set out to make it do.
-
-And I cannot tell you whether any of it would have survived contact with a
+Over seven months I built four working tools and chained them end to end: a C2
+server and agent, a privilege escalation module, a kernel driver and a
+ransomware prototype. The chain does what I set out to make it do. What I
+cannot tell you is whether any of it would have survived contact with a
 defender, because I never put one in the room.
 
 This is the post I would want someone to read if they only read one. Each
@@ -29,21 +28,21 @@ This one is about the mistakes that produced all of those gaps at once.
 
 ## I measured nothing
 
-The project's central flaw is a category error. I treated "did the payload run?"
-as the success criterion for every step.
+The central flaw of the project was treating "did the payload run?" as the
+success criterion for every step.
 
 Every result I recorded came from my own side of the engagement: a check-in in
 the C2 console, an exit code, a `whoami` returning `nt authority\system`, a
 directory full of `.aes` files. Not one measurement came from the target's
-point of view. No EDR agent was ever installed. Sysmon was not running. Windows
-event logs were not collected, shipped anywhere, or looked at afterwards. There
-was no "after" at all.
+point of view. No EDR agent was ever installed, Sysmon was not running, and
+Windows event logs were never collected, shipped anywhere or looked at
+afterwards.
 
-So when I wrote that a technique was evasive, I was describing what I had
-intended when I designed it, and then reporting that intention as a finding.
-That is backwards, and it is the reason the original report contains sentences
-like "bypasses most firewalls and network-based detection mechanisms" and
-"evading EDR" about software that was never once run in the presence of either.
+So when I wrote that a technique was evasive, I was describing a design
+intention and reporting it as a finding. That inversion is why the original
+report contains sentences like "bypasses most firewalls and network-based
+detection mechanisms" and "evading EDR" about software that was never once run
+in the presence of either.
 The series you have just read says "designed to" and "not tested against"
 instead, everywhere, because that is all the evidence supports.
 
@@ -51,8 +50,7 @@ The irony is specific. Several of the design decisions I was proudest of (the
 driver that registers no callbacks and creates no device object, the agent that
 randomises its TLS fingerprint per beacon, the payload that resolves its imports
 by hash) are precisely the decisions whose value can only be established by
-measurement. Their whole purpose is to change what a sensor sees. Build them
-without a sensor and you have built something you cannot evaluate.
+measurement. Their whole purpose is to change what a sensor sees. Built without a sensor present, they cannot be evaluated at all.
 
 **What I would do instead.** Sysmon with a real configuration on the target from
 day one, forwarding to a collector. A free or trial EDR agent where licensing
@@ -69,8 +67,8 @@ The second failure is scheduling, and it caused the first one.
 I started writing code almost immediately after the project was defined. There
 was no dependency map, no phase gates, no deadlines per component. Development
 of the C2, the loader, the kernel driver and the ransomware filled the available
-time, and each of them expanded to meet it, because building offensive tooling
-is interesting and infrastructure is not.
+time, and each of them expanded to meet it, because building offensive tooling held
+my attention in a way that provisioning machines did not.
 
 The concrete consequence was the lab. The plan needed an Active Directory
 domain: a domain controller, several domain-joined hosts, a GSE control server,
@@ -87,13 +85,13 @@ and everything that depended on a network followed:
   breach decision.
 - The "lateral movement" in part 6 was a loopback between two local accounts on
   the same machine.
-- "Domain dominance" never happened. There was no domain.
+- "Domain dominance" never happened, because there was no domain.
 - "All backups were purged" and "deployed across the servers" never happened.
   There were no backups and no servers.
 
 Those last two sentences were in my report, in the overview, describing the
-project. They describe the plan. I had written the summary against the plan and
-never went back to reconcile it with what was built, which is how a report comes
+project, and they describe the plan. I had written the summary against the plan
+and never went back to reconcile it with what was built, which is how a report comes
 to open with claims its own walkthrough contradicts forty pages later. Part 1 of
 this series exists largely to separate those two columns properly.
 
@@ -101,9 +99,8 @@ this series exists largely to separate those two columns properly.
 survey, including licensing, *before any code is written*; then modular
 development against dated milestones; then staged testing of each module in
 isolation; then execution of the chain. With telemetry collection built into
-every one of those stages rather than added at the end. The order matters
-because the infrastructure survey is the step that kills your plan cheaply, in
-week one, instead of expensively, in month four.
+every one of those stages rather than added at the end. The order matters because an infrastructure survey kills an unworkable plan in
+week one rather than in month four.
 
 ## I depended on tools I did not understand well enough
 
@@ -113,8 +110,8 @@ masking, the atomic swap and the reference handling, is mine, and I understand i
 
 Getting code into the kernel is not mine. That is `kdmapper`, downloaded,
 public, and modelled in detail by every EDR vendor precisely because so many
-intrusions use it. The most detectable component in my entire chain is the one I
-did not write, and it sits directly underneath the one I am proudest of.
+intrusions use it. The most detectable component in the chain is the one I did not write, sitting
+directly underneath the one I am proudest of.
 
 The same point applies, less dramatically, to `secretsdump.py` and `wmiexec.py`
 in part 6. Using Impacket is a reasonable choice and I would make it again; the
@@ -160,11 +157,10 @@ interesting than any one of them:
   the step.
 - **I claimed multi-threaded encryption** in a sequential loop.
 
-Looking at that list as a whole, almost every item is the same mistake wearing
-different clothes: reaching for a stronger word than the evidence carried.
-Nothing on the list is a technical error in the code. They are all errors in the
-writing about the code, which turns out to be the part that determines whether
-anyone can trust the rest.
+Almost every item on that list is the same mistake repeated: reaching for a
+stronger word than the evidence carried. None of them is a technical error in
+the code. They are errors in the writing about the code, which turns out to
+determine whether anyone can trust the code.
 
 ## What was actually good
 
@@ -196,14 +192,14 @@ So the next thing on this blog is detection engineering. Specifically: build the
 lab I should have built the first time, with Sysmon on a tuned configuration,
 full event log collection and a SIEM, then replay each step of this chain against it
 and write up what actually fired. The DLL drop and the service reload. The
-handle open to LSASS. The registry writes that disable the driver blocklist. The
-beacon interval distribution. The `.aes` files appearing.
+handle open to LSASS, the registry writes that disable the driver blocklist,
+the distribution of beacon intervals, and the `.aes` files appearing.
 
 Every part of this series has a "detection and defense" section written from
 reading rather than from measurement, and every one of them ends with some
-version of "I did not test this". Those sections are a list of hypotheses. The
-next series tests them.
+version of "I did not test this". They are a list of hypotheses, and the next
+series is where I test them.
 
-That is also the more useful skill. There are a lot of people who can write a
-loader. There are fewer who can tell you what it looks like from the other side,
-and that is the question every organization actually needs answered.
+It is also the more useful skill. Plenty of people can write a loader; fewer
+can say what it looks like from the other side, which is the question an
+organization actually needs answered.

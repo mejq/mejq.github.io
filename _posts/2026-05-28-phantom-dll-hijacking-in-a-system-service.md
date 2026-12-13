@@ -17,11 +17,10 @@ A phantom DLL is a dependency a program looks for and never finds, because it
 does not exist on the machine at all. The program handles the failure and
 carries on. Nobody notices, because nothing breaks.
 
-It is the most convenient kind of DLL hijack. With an ordinary one you are
-racing a real file: your copy has to be found earlier in the search order than
-the legitimate one. With a phantom, there is no legitimate one. Any file with
-the right name in any searched directory wins, because the alternative is
-nothing.
+This is the most convenient kind of DLL hijack. With an ordinary one you are
+racing a real file, since your copy has to be found earlier in the search order
+than the legitimate one. With a phantom there is no legitimate one, so any file
+with the right name in any searched directory wins by default.
 
 The service on this machine ran as `NT AUTHORITY\SYSTEM` and looked for
 `inventory_helper_ext.dll` on every start. That file was never installed.
@@ -106,10 +105,9 @@ service probes for its plugin on every start, and the probe fails every time:
   NAME NOT FOUND   Desired Access: Generic Read/Execute
 ```
 
-`NAME NOT FOUND` is the whole finding. It means the path was searched and
-nothing was there. On a real host you look for exactly this pattern: a
-privileged process repeatedly asking for a file that is absent, in a directory
-you might be able to write to.
+`NAME NOT FOUND` means the path was searched and nothing was there. On a real
+host this is the pattern to look for: a privileged process repeatedly asking
+for a file that is absent, in a directory you might be able to write to.
 
 <!-- CHECK: the Procmon evidence is a CreateFileW probe, not a LoadLibrary
      call. The report does not say explicitly which call ultimately maps the
@@ -129,10 +127,10 @@ That grants `bob` modify rights on the service directory and everything under
 it. It is a misconfiguration I introduced on purpose so that the rest of the
 chain had somewhere to start.
 
-I want to be clear about what that costs the result. Finding a service with a
-phantom dependency is common. Finding one whose directory a standard user can
-write to is the rare half, and it is the half I skipped. This post demonstrates
-the mechanism, not the prevalence.
+That shortcut costs the result something. Finding a service with a phantom
+dependency is common, but finding one whose directory a standard user can write
+to is the rare half, and the rare half is the one I arranged for myself. So
+this post demonstrates the mechanism rather than how often it is available.
 
 ### The payload
 
@@ -163,11 +161,11 @@ x86_64-w64-mingw32-g++ -shared -o inventory_helper_ext.dll \
     inventory_helper_ext.cpp -lnetapi32
 ```
 
-`NetLocalGroupAddMembers` is a documented, supported Windows API. It is not a
-trick. It is the same call the Computer Management console makes when an
-administrator adds someone to a group, and that is the only reason it is
-attractive: it does not touch the SAM hive directly, and it does not require
-reimplementing anything.
+`NetLocalGroupAddMembers` is a documented, supported Windows API rather than a
+trick: it is the same call the Computer Management console makes when an
+administrator adds someone to a group. Its only attraction here is convenience,
+since it avoids touching the SAM hive directly and avoids reimplementing
+anything.
 
 ### Running it
 
@@ -201,8 +199,8 @@ The command completed successfully.
 process, so for the duration of that call it has SYSTEM authority — but all it
 does with that authority is edit a group. `bob`'s next logon token is an
 administrator token. Getting an actual SYSTEM context is a separate problem, and
-it is what part 5 is for. I am saying this because it would have been easy to
-write "escalated to SYSTEM via DLL hijacking" and it would not have been true.
+it is what part 5 is for. Writing "escalated to SYSTEM via DLL hijacking"
+would have been easier and would not have been true.
 
 **The restart is the weak link.** `net stop` and `net start` need rights `bob`
 did not have before the escalation. I restarted the service by hand. A real
