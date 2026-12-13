@@ -67,8 +67,8 @@ The second failure is scheduling, and it caused the first one.
 I started writing code almost immediately after the project was defined. There
 was no dependency map, no phase gates, no deadlines per component. Development
 of the C2, the loader, the kernel driver and the ransomware filled the available
-time, and each of them expanded to meet it, because building offensive tooling held
-my attention in a way that provisioning machines did not.
+time, and with no milestone forcing the infrastructure to be ready by a given
+date, it kept moving to the back of the queue.
 
 The concrete consequence was the lab. The plan needed an Active Directory
 domain: a domain controller, several domain-joined hosts, a GSE control server,
@@ -129,59 +129,73 @@ multi-month project in its own right, or keep using the public tool and describe
 the chain accurately: a known-detectable loader, requiring administrative
 rights, requiring three documented protections to be disabled first.
 
-## Smaller things I got wrong
+## What held up
 
-Collected from the earlier parts, because the pattern across them is more
-interesting than any one of them:
+Four things, because a list of mistakes without them is not an honest
+assessment either.
+
+**The chain is real.** Each stage genuinely depends on the one before it, and
+there is no point where I quietly granted myself a capability to make the next
+step work. The one exception is the writable ACL in part 3, which I set up
+myself, and which is labelled as a lab configuration in every place it appears
+rather than presented as something I found. A chain that only holds together
+because of an undisclosed shortcut is not a chain, and keeping that line
+visible mattered more to me than making the result sound cleaner.
+
+**The kernel component is the real work of the project.** Dynamic offset
+discovery instead of hardcoded offsets, correct `_EX_FAST_REF` masking, an
+atomic exchange rather than a plain write, and `ObfDereferenceObject` on the
+displaced token. Those four details are the difference between a driver that
+works and a driver that bugchecks the machine an hour later under load, and
+none of them can be copied without understanding why they are there. A
+structure that encodes a reference count inside the low bits of a pointer does
+not forgive a plain write, and working out why was most of the effort.
+
+**I found my own design weaknesses.** The single-symmetric-key problem in part
+7 was not pointed out by a reviewer. I went looking for it, in my own payload,
+after the payload already worked. A key that is generated once per run and kept
+in a process deliberately engineered never to exit undoes the entire asymmetric
+layer that exists to protect it, and that is the kind of flaw that is obvious
+written down and invisible while you are writing the code. Finding it meant
+reading my own work as an incident responder would, which is a different habit
+from building.
+
+**I wrote the limits down.** Every post in this series carries a findings
+section stating what that step does not prove, and several of them contradict
+claims in my original report. Nothing was quietly dropped. Revising my own
+conclusions in public cost me the stronger version of the story, and the weaker
+version is the one that is true.
+
+## Where my claims outran my evidence
+
+Three more from the earlier parts, kept together because the pattern across them
+matters more than any one of them:
 
 - **I described a loud technique as quiet.** Part 3 uses
-  `NetLocalGroupAddMembers` and I wrote that it "bypasses detection mechanisms
+  `NetLocalGroupAddMembers`, and I wrote that it "bypasses detection mechanisms
   focused on raw SAM registry writes". True, and irrelevant: it generates
-  Security event 4732, which is logged by default and widely alerted. The
-  direct SAM write I avoided would have been *quieter*.
+  Security event 4732, which is logged by default and widely alerted. The direct
+  SAM write I avoided would have been *quieter*.
 - **I shipped an authentication mechanism I never implemented.** The C2 agent in
-  part 4 sends `Authorization` and `X-Session` headers on every request. The
-  server validates neither. My C2 was open to anyone who could reach the port.
+  part 4 sends `Authorization` and `X-Session` headers on every request and the
+  server validates neither, so my C2 was open to anyone who could reach the
+  port.
 - **I overclaimed on cryptography.** Part 7 called RSA-4096 plus AES-256
   "mathematically impossible" to break, in a payload whose single AES key sits
   in cleartext in a process deliberately kept alive forever. Both statements are
   in the same report.
-- **I called the OS CSPRNG "hardware-backed".** `CryptGenRandom` is not. The
-  choice was correct; the description was invented and added nothing.
-- **I misdescribed my own cleanup mechanism.** I wrote that returning
-  `STATUS_UNSUCCESSFUL` from `DriverEntry` makes Windows scrub the driver from
-  `PsLoadedModuleList`. A manually mapped driver was never in
-  `PsLoadedModuleList`. It is `kdmapper` that frees the memory, in user mode.
-- **I said DSE was disabled.** It was not. The vulnerable driver blocklist was.
-  Different mechanism, and the distinction matters to anyone trying to detect
-  the step.
-- **I claimed multi-threaded encryption** in a sequential loop.
 
-Almost every item on that list is the same mistake repeated: reaching for a
-stronger word than the evidence carried. None of them is a technical error in
-the code. They are errors in the writing about the code, which turns out to
-determine whether anyone can trust the code.
+Separately, four technical descriptions in the report were simply wrong: the
+randomness source, what `kdmapper` actually disables, what happens to a manually
+mapped driver's memory, and a threading claim about a sequential loop. [Part
+5](/posts/kernel-token-theft-via-byovd-ex-fast-ref/) and [part
+7](/posts/anatomy-of-a-hybrid-encryption-ransomware-prototype/) correct each of
+them where it belongs, with the mechanism explained properly.
 
-## What was actually good
-
-Three things, stated plainly, because a list of mistakes without them is not an
-honest assessment either.
-
-The chain is genuinely linear and each stage genuinely depends on the one
-before. There is no step where I quietly granted myself something to make the
-next step work — except the lab ACL in part 3, which is stated as a lab
-configuration everywhere it appears.
-
-The kernel component is real work. Dynamic offset discovery rather than
-hardcoded offsets, correct `_EX_FAST_REF` handling, atomic exchange,
-`ObfDereferenceObject` on the displaced token. Those details are the difference
-between a driver that works and a driver that bugchecks a machine an hour later,
-and getting them right required understanding why, not copying.
-
-And the design weaknesses in part 7 were found by me, reviewing my own payload,
-not pointed out by anyone. The single-key problem in particular is the kind of
-thing that is obvious once written down and invisible while you are writing the
-code.
+The three above are one mistake repeated: reaching for a stronger word than the
+evidence carried. None of them is an error in the code. They are errors in the
+writing about the code, which turns out to determine whether anyone can trust
+the code.
 
 ## Where I go next
 
