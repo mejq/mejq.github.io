@@ -53,17 +53,31 @@ as on what worked.
 ## The group I copied: Scattered Spider
 
 In the scenario I gave the group the name Blacktail, but the behavior is
-Scattered Spider's. They are financially motivated, and what distinguishes them
-is that their initial access is almost entirely social: lookalike domains,
-phishing pages behind an adversary-in-the-middle proxy, help desk impersonation
-over phone and SMS, and MFA fatigue. They do not usually need a memory
-corruption bug to get in. They ask someone for the code.
+Scattered Spider's, as described in the joint CISA/FBI advisory
+[AA23-320A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a)
+and its [July 2025 update](https://www.ic3.gov/CSA/2025/250729.pdf). ATT&CK
+tracks the group as [G1015](https://attack.mitre.org/groups/G1015/); it is also
+reported as UNC3944, Octo Tempest and Muddled Libra.
+
+They are financially motivated, and what distinguishes them is that their
+initial access is almost entirely social. The advisory describes actors who
+gather credentials and personal data, perform SIM swaps, and then phone IT help
+desks to have passwords and MFA tokens reset. Alongside that sit lookalike
+domains, phishing pages behind an adversary-in-the-middle proxy, and MFA
+fatigue. They do not usually need a memory corruption bug to get in; they ask
+someone for the code.
 
 After that they tend to live off the land, using WMI, PowerShell and native
 administrative protocols, and go after credentials in LSASS memory and SAM
-hives, then move laterally with what they find. In published incidents against
-transport and hospitality targets, the end state is extortion, often by taking
-out virtualization and backup infrastructure.
+hives, then move laterally with what they find. The 2023 advisory covers
+activity against the commercial facilities sector, and the 2025 update adds
+further social engineering techniques along with ransomware used to exfiltrate
+data and encrypt systems.
+
+One qualification. I emulated the technical half of that playbook, because the
+social half cannot be practised against a lab. There was no help desk to call
+and no employee to deceive, so every claim in this series about initial access
+rests on a proxy I phished myself.
 
 The behaviors I picked up for the emulation:
 
@@ -204,31 +218,71 @@ encrypts files with AES-256-CBC under a single symmetric key per run, wrapped
 with an embedded RSA-4096 public key. That "single" is a weakness, and part 7
 is mostly about why.
 
+Two supporting steps run alongside these four and appear in the table above.
+Once the shell was SYSTEM, a scheduled task (T1053.005) was registered so the
+agent survived a reboot. Before encryption, documents from the user's Desktop
+and Documents folders were collected into a single archive (T1560.001) and
+posted out over the C2 channel, which is the exfiltration half of a
+double-extortion pattern.
+
 The chain is linear and each stage genuinely depends on the one before it,
 which is the part of the project I am happy with.
+
+## What a defender watches for
+
+Each post in this series ends with the detection signals for its own step. Read
+across the chain, three of them stand out, because they fire early and they are
+cheap to collect.
+
+- **A non-administrative account writing an executable file into a service
+  directory.** Sysmon Event ID 11 scoped to `C:\Program Files\` catches the
+  foothold in part 3 before anything runs, and the writable ACL that made it
+  possible is findable in advance with a quarterly permissions scan.
+- **Changes to the controls that have to come off first.** Registry writes
+  under `...\Control\CI\Config`, `bcdedit /set hypervisorlaunchtype off`, and
+  `Set-MpPreference -DisableRealtimeMonitoring` are each a single
+  high-confidence alert, and the kernel step in part 5 needs all three.
+- **A handle opened to `lsass.exe` with read access.** Sysmon Event ID 10 with
+  a `GrantedAccess` mask permitting memory reads is the highest-value single
+  detection on Windows, and part 6 cannot be done without triggering it.
+
+None of these depend on recognising my tooling, which is the point: they key on
+actions the chain cannot avoid rather than on files it could change. I did not
+measure any of them during the engagement, and part 8 is about why that
+matters.
 
 ## The series
 
 Each post stands on its own. If you only read one, read the last.
 
 1. **This post**: the plan, the actor, the lab and its gaps.
-2. **Phishing past TOTP MFA with an adversary-in-the-middle proxy**: why a
+2. [**Phishing past TOTP MFA with an adversary-in-the-middle
+   proxy**](/posts/phishing-past-totp-mfa-with-an-aitm-proxy/): why a
    time-based code does not stop a proxy, and what an Evilginx2 phishlet
    actually does.
-3. **Phantom DLL hijacking in a SYSTEM service**: the `NAME NOT FOUND` finding
-   in Procmon, the permission mistake that made it work, and why the payload
-   does not live in `DllMain`.
-4. **Building a small C2**: beaconing, two layers of encryption, TLS
-   fingerprint impersonation, and the authentication I left unimplemented on
-   the server.
-5. **Kernel token theft via BYOVD**: `_EPROCESS`, `_EX_FAST_REF`, why the swap
-   is atomic, and the three protections I had to turn off to make it work.
-6. **From SYSTEM to hashes**: LSASS minidumps, registry hives, offline
-   analysis, and pass-the-hash against myself.
-7. **Anatomy of a hybrid-encryption ransomware prototype**: the file format,
-   and the design weaknesses that would let a responder undo it.
-8. **What I got wrong in a seven-month red team project**: the post the rest
-   of the series is building towards.
+3. [**Phantom DLL hijacking in a SYSTEM
+   service**](/posts/phantom-dll-hijacking-in-a-system-service/): the `NAME NOT
+   FOUND` finding in Procmon, the permission mistake that made it work, and why
+   the payload does not live in `DllMain`.
+4. [**Building a small
+   C2**](/posts/building-a-small-c2-beaconing-encryption-tls-fingerprints/):
+   beaconing, two layers of encryption, TLS fingerprint impersonation, and the
+   authentication I left unimplemented on the server.
+5. [**Kernel token theft via
+   BYOVD**](/posts/kernel-token-theft-via-byovd-ex-fast-ref/): `_EPROCESS`,
+   `_EX_FAST_REF`, why the swap is atomic, and the three protections I had to
+   turn off to make it work.
+6. [**From SYSTEM to
+   hashes**](/posts/from-system-to-hashes-lsass-sam-pass-the-hash/): LSASS
+   minidumps, registry hives, offline analysis, and pass-the-hash against
+   myself.
+7. [**Anatomy of a hybrid-encryption ransomware
+   prototype**](/posts/anatomy-of-a-hybrid-encryption-ransomware-prototype/):
+   the file format, and the design weaknesses that would let a responder undo
+   it.
+8. [**What I got wrong in a seven-month red team
+   project**](/posts/what-i-got-wrong-in-a-seven-month-red-team-project/): the
+   post the rest of the series is building towards.
 
 The code stays private. These posts contain short excerpts to show a mechanism,
 not anything you could compile.

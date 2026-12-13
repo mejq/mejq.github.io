@@ -161,7 +161,7 @@ job is to prevent unsigned code from executing in kernel mode at all. The
 third turns off Defender's real-time scanning, because `kdmapper.exe` is
 detected by name.
 
-So the honest version of this step is: **I disabled the three controls designed
+Stated accurately, then: **I disabled the three controls designed
 to prevent it, and then it worked.** The result is meaningful only as a
 measure of what those three controls are worth.
 
@@ -249,7 +249,7 @@ telemetry sources, not a result from testing against one.
 ## Detection and defense
 
 **Turn on HVCI / memory integrity.** This is the control that makes the
-technique structurally impossible rather than merely difficult. It is on by
+technique structurally impossible instead of merely difficult. It is on by
 default on most new hardware and frequently turned off for compatibility.
 
 **Enable the Microsoft vulnerable driver blocklist and monitor changes to it.**

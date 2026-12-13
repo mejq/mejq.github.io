@@ -99,8 +99,9 @@ this series exists largely to separate those two columns properly.
 survey, including licensing, *before any code is written*; then modular
 development against dated milestones; then staged testing of each module in
 isolation; then execution of the chain. With telemetry collection built into
-every one of those stages rather than added at the end. The order matters because an infrastructure survey kills an unworkable plan in
-week one rather than in month four.
+every one of those stages, not bolted on at the end. The order matters because
+an infrastructure survey kills an unworkable plan in week one instead of month
+four.
 
 ## I depended on tools I did not understand well enough
 
@@ -131,20 +132,18 @@ rights, requiring three documented protections to be disabled first.
 
 ## What held up
 
-Four things, because a list of mistakes without them is not an honest
-assessment either.
+Four things, because a list of mistakes on its own is not an assessment.
 
-**The chain is real.** Each stage genuinely depends on the one before it, and
-there is no point where I quietly granted myself a capability to make the next
-step work. The one exception is the writable ACL in part 3, which I set up
-myself, and which is labelled as a lab configuration in every place it appears
-rather than presented as something I found. A chain that only holds together
+**The chain is real.** Each stage depends on the one before it, and at no point
+did I quietly grant myself a capability to make the next step work. The one
+exception is the writable ACL in part 3, which I set up myself and labelled as
+a lab configuration everywhere it appears, never as something I found. A chain that only holds together
 because of an undisclosed shortcut is not a chain, and keeping that line
 visible mattered more to me than making the result sound cleaner.
 
 **The kernel component is the real work of the project.** Dynamic offset
 discovery instead of hardcoded offsets, correct `_EX_FAST_REF` masking, an
-atomic exchange rather than a plain write, and `ObfDereferenceObject` on the
+an atomic exchange in place of a plain write, and `ObfDereferenceObject` on the
 displaced token. Those four details are the difference between a driver that
 works and a driver that bugchecks the machine an hour later under load, and
 none of them can be copied without understanding why they are there. A
@@ -199,8 +198,8 @@ the code.
 
 ## Where I go next
 
-The honest conclusion of a project that could not measure its own evasiveness is
-that I need to learn the other half of the discipline.
+A project that could not measure its own evasiveness points in one direction:
+I need the other half of the discipline.
 
 So the next thing on this blog is detection engineering. Specifically: build the
 lab I should have built the first time, with Sysmon on a tuned configuration,
@@ -210,7 +209,7 @@ handle open to LSASS, the registry writes that disable the driver blocklist,
 the distribution of beacon intervals, and the `.aes` files appearing.
 
 Every part of this series has a "detection and defense" section written from
-reading rather than from measurement, and every one of them ends with some
+reading and not from measurement, and every one of them ends with some
 version of "I did not test this". They are a list of hypotheses, and the next
 series is where I test them.
 

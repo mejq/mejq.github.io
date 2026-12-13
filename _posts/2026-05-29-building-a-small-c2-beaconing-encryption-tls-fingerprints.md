@@ -217,12 +217,17 @@ corporate traffic and visible to any TLS-aware sensor without decryption.
 | Tactic | Technique | ID |
 |---|---|---|
 | Command and Control | Application Layer Protocol: Web Protocols | T1071.001 |
+| Command and Control | Data Obfuscation: Protocol Impersonation | T1001.003 |
 | Command and Control | Encrypted Channel: Symmetric Cryptography | T1573.001 |
 | Command and Control | Ingress Tool Transfer | T1105 |
-| Command and Control | Impair Defenses / Traffic Signaling: beacon jitter | T1029 |
+| Exfiltration | Scheduled Transfer | T1029 |
 | Defense Evasion | Obfuscated Files or Information | T1027 |
 | Execution | Command and Scripting Interpreter: PowerShell | T1059.001 |
 | Exfiltration | Exfiltration Over C2 Channel | T1041 |
+
+The browser impersonation in this post is T1001.003; the working-hours
+beaconing window is T1029, which covers restricting transfer to certain times
+of day so it blends with normal activity.
 
 Next: using the administrator rights from part 3 to load a driver, and the
 kernel structure that turns that into SYSTEM.
