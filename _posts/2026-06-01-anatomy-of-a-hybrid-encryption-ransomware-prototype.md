@@ -7,7 +7,6 @@ categories: [malware-analysis]
 tags: [red-team, malware-analysis, eurosky]
 series: eurosky
 part: 7
-draft: true
 ---
 
 > All work described in this series was done in an isolated lab, against

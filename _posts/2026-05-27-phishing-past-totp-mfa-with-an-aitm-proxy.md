@@ -7,7 +7,6 @@ categories: [red-team]
 tags: [red-team, phishing, eurosky]
 series: eurosky
 part: 2
-draft: true
 ---
 
 > All work described in this series was done in an isolated lab, against
