@@ -452,3 +452,22 @@ div.highlight {
   background: var(--code-bg);
   font-size: 0.9rem;
 }
+
+/* Portrait */
+
+.portrait {
+  float: right;
+  width: 170px;
+  height: auto;
+  margin: 0.25rem 0 1rem 1.5rem;
+  border-radius: 4px;
+}
+
+@media (max-width: 460px) {
+  .portrait {
+    float: none;
+    display: block;
+    width: 140px;
+    margin: 0 0 1.25rem;
+  }
+}

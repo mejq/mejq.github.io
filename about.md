@@ -4,6 +4,9 @@ title: About
 permalink: /about/
 ---
 
+<img class="portrait" src="/assets/img/melike-oktay.jpg" width="640" height="640"
+     alt="Melike Oktay, photographed outdoors at a cafe.">
+
 I'm a fourth-year computer science student at Ankara University. For the past
 year and a half I've been a security intern at CyberStruggle, working mostly on
 offensive tooling for Windows: loaders, privilege escalation chains, and a small
