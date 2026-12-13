@@ -18,3 +18,4 @@ myself.
 
 - Email: [melike.oktay.r@gmail.com](mailto:melike.oktay.r@gmail.com)
 - GitHub: [github.com/mejq](https://github.com/mejq)
+- LinkedIn: [melike-o](https://www.linkedin.com/in/melike-o-33829729a/)

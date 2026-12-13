@@ -26,4 +26,5 @@ analysis.
 ## Contact
 
 [melike.oktay.r@gmail.com](mailto:melike.oktay.r@gmail.com) ·
-[github.com/mejq](https://github.com/mejq)
+[github.com/mejq](https://github.com/mejq) ·
+[LinkedIn](https://www.linkedin.com/in/melike-o-33829729a/)
