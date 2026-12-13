@@ -1,0 +1,30 @@
+---
+layout: default
+---
+
+{% assign words = content | number_of_words %}
+{% assign minutes = words | divided_by: 220 | plus: 1 %}
+
+<article class="post">
+  <header>
+    <h1>{{ page.title }}</h1>
+    <p class="post-meta">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: '%d %B %Y' }}</time>
+      · {{ minutes }} min read
+      {%- if page.tags.size > 0 %}
+        · {% for tag in page.tags %}<a href="/tags/{{ tag | slugify }}/">{{ tag }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}
+      {%- endif %}
+    </p>
+  </header>
+
+  {{ content }}
+</article>
+
+<nav class="post-nav" aria-label="Previous and next post">
+  {% if page.previous %}
+    <a class="prev" href="{{ page.previous.url | relative_url }}">← {{ page.previous.title }}</a>
+  {% endif %}
+  {% if page.next %}
+    <a class="next" href="{{ page.next.url | relative_url }}">{{ page.next.title }} →</a>
+  {% endif %}
+</nav>

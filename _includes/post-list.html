@@ -1,0 +1,12 @@
+{% assign items = include.posts | default: site.posts %}
+<ul class="post-list">
+  {% for post in items %}
+    <li>
+      <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%Y-%m-%d' }}</time>
+      <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+      {%- if post.description %}
+        <p class="summary">{{ post.description | strip_html | strip_newlines }}</p>
+      {%- endif %}
+    </li>
+  {% endfor %}
+</ul>

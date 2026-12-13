@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'en' }}">
+  {% include head.html %}
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+      <nav class="site-nav" aria-label="Main">
+        {% for item in site.nav %}
+          <a href="{{ item.url | relative_url }}"{% if page.url contains item.url %} aria-current="page"{% endif %}>{{ item.title }}</a>
+        {% endfor %}
+      </nav>
+    </header>
+
+    <main id="main">
+      {{ content }}
+    </main>
+
+    <footer class="site-footer">
+      <a href="mailto:{{ site.author.email }}">{{ site.author.email }}</a> ·
+      <a href="https://github.com/{{ site.github_username }}">GitHub</a>
+      {%- if site.linkedin_url %} ·
+      <a href="{{ site.linkedin_url }}">LinkedIn</a>
+      {%- endif %}
+    </footer>
+  </body>
+</html>
