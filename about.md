@@ -4,7 +4,7 @@ title: About
 permalink: /about/
 ---
 
-<img class="portrait" src="/assets/img/melike-oktay.jpg" width="640" height="640"
+<img class="portrait" src="/assets/img/melike-oktay.jpg" width="360" height="360"
      alt="Melike Oktay, photographed outdoors at a cafe.">
 
 I'm a fourth-year computer science student at Ankara University. For the past
