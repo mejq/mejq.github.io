@@ -51,8 +51,7 @@ call predefined tool interfaces and cannot execute arbitrary commands, which is
 a deliberate answer to the missing guardrails reported in agentic reverse
 engineering systems.
 
-I am aware this is the opposite side of the EuroSky work, and that is the
-reason for it.
+This is the opposite side of the EuroSky work, which is the reason for it.
 
 ## EuroSky Aviation adversary emulation
 
@@ -69,6 +68,32 @@ including one on what the project failed to measure and why that limits every
 claim in it. The code is private; the posts describe mechanisms and detection,
 not payloads.
 
-<!-- CHECK: add the exercise catalogue here. I don't have the details — how
-     many exercises, what they cover, who they were written for, and whether
-     any of it can be linked. -->
+## Ansible-based cybersecurity testing environment
+
+*In progress. Ansible, Python, VirtualBox.*
+
+An automation platform that stands up controlled security scenarios inside an
+isolated, enterprise-like virtual infrastructure. The interesting part is the
+execution model: scenario stages declare their prerequisites, and the workflow
+coordinates them according to those dependencies and the current execution
+state, instead of running a fixed script.
+
+What it is building towards is telemetry. Collecting and analysing security
+events from the environment is what turns a scenario from "the attack ran" into
+"here is what a defender saw", which is the gap the EuroSky work ran into and
+the reason this project exists.
+
+<!-- CHECK: when the telemetry collection works, a post on it would carry the
+     detection-engineering direction promised at the end of the EuroSky
+     series. -->
+
+## Vulnerable lab environments and training scenarios
+
+*CyberStruggle.*
+
+Deliberately vulnerable applications and environments for studying web
+application weaknesses in a controlled setting, covering broken access control
+and IDOR, path traversal, insecure custom class loading, and other insecure
+application behaviour. Built as hands-on exercises: each scenario is meant to
+be found, exploited and then remediated by the person working through it,
+rather than demonstrated.
